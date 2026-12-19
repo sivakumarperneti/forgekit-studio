@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ForgeKit Studio — AI Build Blueprints, Mockups &amp; Low-Token Scripts</title>
+  <meta name="description" content="Enterprise-grade AI build script studio for web, Android, and Linux apps &amp; games. Choose depth tier, category, and 2–4 distinct UI mockup options with estimated AI build times." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Crect x='16' y='16' width='14' height='14' rx='3' fill='%232563eb'/%3E%3Crect x='34' y='16' width='14' height='14' rx='3' fill='%23ffffff'/%3E%3Crect x='16' y='34' width='32' height='14' rx='3' fill='%23e2e8f0'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <!-- Subtle architectural dot-grid backdrop -->
+  <div class="studio-backdrop" aria-hidden="true"></div>
+
+  <!-- Top Industry Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <rect x="3" y="3" width="8" height="8" rx="2" fill="#2563EB"/>
+            <rect x="13" y="3" width="8" height="8" rx="2" fill="#FFFFFF"/>
+            <rect x="3" y="13" width="18" height="8" rx="2" fill="#CBD5E1"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">ForgeKit <span class="brand-edition">Studio</span></span>
+          <span class="brand-sub">Production blueprints for AI coding agents</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnOpenVault" class="btn btn-quiet" type="button" aria-label="Open saved blueprints vault">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Library</span>
+          <span id="vaultCount" class="count-pill">0</span>
+        </button>
+
+        <button id="btnOpenLiveAI" class="btn btn-quiet" type="button" aria-label="Configure optional live AI provider">
+          <span id="liveAiDot" class="status-dot"></span>
+          <span>Live AI</span>
+        </button>
+
+        <button id="btnGenerateTop" class="btn btn-primary" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Generate App Idea</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- HERO LANDING STATE (Industry-Owned Editorial Layout + Live Animated Showcase) -->
+    <section id="heroSection" class="hero">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>Low-Token AI Specification Engine &middot; v2.0</span>
+          </div>
+          <h1>Ship apps &amp; games faster with <span class="accent-ink">precision AI build scripts.</span></h1>
+          <p class="hero-lead">
+            Select your target platforms, build depth (single-page HTML up to industry-grade architecture), and category — Games, Applications, or full autonomous AI. Receive a compressed build script, realistic time estimate, live motion preview, and 2–4 distinct UI mockup options ready for any AI coder.
+          </p>
+
+          <div class="hero-cta-row">
+            <button id="btnGenerateHero" class="btn btn-primary btn-lg" type="button">
+              <span>Generate App Idea</span>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+            </button>
+            <button id="btnQuickGameHero" class="btn btn-outline btn-lg" type="button">
+              <span>Try a Game Blueprint</span>
+            </button>
+          </div>
+
+          <div class="hero-metrics">
+            <div>
+              <strong>4 Tiers</strong>
+              <span>1-Page HTML → Industry</span>
+            </div>
+            <div class="metric-div"></div>
+            <div>
+              <strong>16+ Categories</strong>
+              <span>Apps, Games &amp; Auto AI</span>
+            </div>
+            <div class="metric-div"></div>
+            <div>
+              <strong>~70% Fewer</strong>
+              <span>Prompt tokens used</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Animated Preview Showcase Deck -->
+        <div class="hero-showcase" aria-hidden="true">
+          <div class="showcase-frame">
+            <div class="showcase-chrome">
+              <div class="chrome-dots"><span></span><span></span><span></span></div>
+              <span class="chrome-label">Live Blueprint Motion Preview</span>
+              <span class="chrome-live">LIVE</span>
+            </div>
+            <canvas id="heroMotionCanvas" width="600" height="390"></canvas>
+            <div class="showcase-footer">
+              <div class="sf-chip active" data-hero-scene="0">Editorial SaaS</div>
+              <div class="sf-chip" data-hero-scene="1">Bento Workspace</div>
+              <div class="sf-chip" data-hero-scene="2">Game HUD</div>
+            </div>
+          </div>
+
+          <div class="float-badge fb-top">
+            <span class="fb-dot green"></span>
+            <div>
+              <strong>Build Time Est.</strong>
+              <span>12m HTML &rarr; 4h Robust</span>
+            </div>
+          </div>
+
+          <div class="float-badge fb-bottom">
+            <span class="fb-dot blue"></span>
+            <div>
+              <strong>4 Distinct UI Styles</strong>
+              <span>Zero generic templates</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Capabilities Strip -->
+      <div class="cap-strip">
+        <article class="cap-card">
+          <div class="cap-icon blue">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <h3>Depth-Aware Engineering Scripts</h3>
+          <p>Choose Single-Page HTML, HTML + CSS, Mid-Range App, or Industry-Standard Robust — every file tree, test plan, and rule adapts accurately.</p>
+        </article>
+        <article class="cap-card">
+          <div class="cap-icon emerald">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
+          </div>
+          <h3>Games, Apps &amp; Autonomous AI</h3>
+          <p>Pick from 8 App subcategories, 8 Game genres, or leave it to Full Autonomous AI invention with its own brand identity and color palette.</p>
+        </article>
+        <article class="cap-card">
+          <div class="cap-icon amber">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+          </div>
+          <h3>2–4 Unique UI Mockup Options</h3>
+          <p>Generates distinct design directions — Editorial Light, Bento Grid, Swiss Minimal, and Immersive Platform/Game HUD — never identical clones.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Synthesis Progress State -->
+    <section id="synthState" class="synth-panel hidden" aria-live="polite">
+      <div class="synth-ring"></div>
+      <h2>Compiling blueprint package…</h2>
+      <p id="synthStep" class="synth-step">Selecting architecture &amp; brand palette</p>
+      <div class="synth-bar"><div id="synthBarFill" class="synth-bar-fill"></div></div>
+    </section>
+
+    <!-- ACTIVE WORKSPACE -->
+    <section id="workspace" class="workspace hidden">
+      <!-- Blueprint Header -->
+      <div class="bp-header">
+        <div class="bp-id">
+          <div class="bp-badges" id="bpBadges"></div>
+          <h2 id="bpTitle" class="bp-title">Project Title</h2>
+          <p id="bpTagline" class="bp-tagline">Tagline</p>
+        </div>
+
+        <div class="bp-actions">
+          <button id="btnSaveIdea" class="btn btn-quiet" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span id="btnSaveIdeaLabel">Save</span>
+          </button>
+          <button id="btnCopyQuickScript" class="btn btn-outline" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy Script</span>
+          </button>
+          <button id="btnDownloadZip" class="btn btn-primary" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Export Kit (.zip)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Metrics Row -->
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">Est. AI Build Time</span>
+          <div class="kpi-val-row">
+            <span id="kpiTime" class="kpi-val amber">12–20 min</span>
+          </div>
+          <span id="kpiDepthLabel" class="kpi-sub">Mid-Range Application</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Script Token Budget</span>
+          <div class="kpi-val-row">
+            <span id="kpiTokens" class="kpi-val blue">480</span>
+            <span id="kpiSavings" class="kpi-badge green">-72%</span>
+          </div>
+          <span id="kpiVsVerbose" class="kpi-sub">vs 1,720 verbose tok</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Target Platforms</span>
+          <span id="kpiPlatforms" class="kpi-val">1</span>
+          <span id="kpiPlatformNames" class="kpi-sub">Web App</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">UI Mockup Options</span>
+          <span id="kpiImages" class="kpi-val">4</span>
+          <span id="kpiStyleNames" class="kpi-sub">Unique design systems</span>
+        </div>
+      </div>
+
+      <!-- Sliding Tabs -->
+      <nav class="tabs" role="tablist" aria-label="Blueprint sections">
+        <div id="tabIndicator" class="tab-indicator" aria-hidden="true"></div>
+        <button class="tab active" role="tab" aria-selected="true" data-tab="overview">1. Brief &amp; Motion</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="roadmap">2. Roadmap &amp; Time</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="script">
+          <span>3. AI Build Script</span>
+          <span id="tabTokenPill" class="tab-pill">~0 tok</span>
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="images">
+          <span>4. UI Mockup Options</span>
+          <span id="tabImgPill" class="tab-pill">0 PNG</span>
+        </button>
+      </nav>
+
+      <!-- TAB 1: Overview + Live Motion Preview -->
+      <div id="tab-overview" class="tab-panel active" role="tabpanel">
+        <div class="overview-grid">
+          <article class="card span-2">
+            <div class="card-head">
+              <div>
+                <h3>Product Concept &amp; Scope</h3>
+                <p id="ovCategoryLine" class="card-sub">Category &middot; Depth Tier</p>
+              </div>
+              <span id="ovModeBadge" class="badge badge-blue">Full Autonomous AI</span>
+            </div>
+            <p id="ovPitch" class="prose"></p>
+
+            <div class="split-2 mt-4">
+              <div class="info-tile">
+                <span class="tile-label">Why It Stands Out</span>
+                <p id="ovWhyNow"></p>
+              </div>
+              <div class="info-tile accent">
+                <span class="tile-label" id="ovHookLabel">Core Signature Hook</span>
+                <p id="ovHook"></p>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>Live Concept Motion Preview</h3>
+              <span class="badge badge-green">60 FPS Loop</span>
+            </div>
+            <div class="motion-box">
+              <canvas id="workspaceMotionCanvas" width="460" height="240"></canvas>
+            </div>
+            <p id="ovMotionCaption" class="card-sub mt-2">Interactive visual preview simulating core workflow &amp; palette.</p>
+          </article>
+
+          <article class="card span-2">
+            <div class="card-head">
+              <h3 id="ovFeaturesHeading">Key Features &amp; Deliverables</h3>
+              <span id="ovTierChip" class="badge">Tier Scope</span>
+            </div>
+            <div id="ovFeatures" class="feature-grid"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>Brand Identity Palette</h3>
+              <span id="ovStyleName" class="badge">Custom Theme</span>
+            </div>
+            <div id="ovSwatches" class="swatch-row"></div>
+            <div class="kv-list mt-4">
+              <div class="kv"><span>Interaction</span><strong id="ovInteraction">—</strong></div>
+              <div class="kv"><span>Engine / Core</span><strong id="ovAiCore">—</strong></div>
+              <div class="kv"><span>Storage</span><strong id="ovStorage">—</strong></div>
+              <div class="kv"><span>Est. Build Time</span><strong id="ovBuildTime">—</strong></div>
+            </div>
+          </article>
+
+          <article class="card span-3">
+            <div class="card-head">
+              <h3>Recommended Platform Architecture</h3>
+              <span class="badge">Matched to Depth Tier</span>
+            </div>
+            <div id="ovStacks" class="stack-row"></div>
+          </article>
+        </div>
+
+        <div class="next-row">
+          <button class="btn btn-outline" data-jump="roadmap" type="button">View Roadmap &amp; Timing &rarr;</button>
+          <button class="btn btn-primary" data-jump="images" type="button">Explore UI Mockup Options &rarr;</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: Roadmap -->
+      <div id="tab-roadmap" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Phased Build Roadmap</h3>
+              <p id="rmSummarySub" class="card-sub">Scaled to your selected depth tier with realistic AI build timing per phase.</p>
+            </div>
+            <div class="row-gap">
+              <span id="rmTotalTimeChip" class="badge badge-amber">Est. Total: —</span>
+              <span id="rmProgressLabel" class="badge">0% complete</span>
+              <button id="btnCopyRoadmap" class="btn btn-outline btn-sm" type="button">Copy Roadmap.md</button>
+            </div>
+          </div>
+          <div class="progress-track"><div id="rmProgressBar" class="progress-fill"></div></div>
+          <div id="rmTimeline" class="timeline"></div>
+        </div>
+        <div class="next-row">
+          <button class="btn btn-primary" data-jump="script" type="button">Open AI Build Script &rarr;</button>
+        </div>
+      </div>
+
+      <!-- TAB 3: AI Build Script -->
+      <div id="tab-script" class="tab-panel" role="tabpanel">
+        <div class="card script-toolbar">
+          <div class="toolbar-group">
+            <label class="toolbar-label">Compression Level</label>
+            <div class="segmented" id="compressionSwitch" role="group" aria-label="Script compression level">
+              <button type="button" data-level="terse" class="seg-btn active">Ultra-Terse</button>
+              <button type="button" data-level="balanced" class="seg-btn">Balanced</button>
+              <button type="button" data-level="deep" class="seg-btn">Deep-Dive</button>
+            </div>
+          </div>
+
+          <div class="toolbar-group">
+            <label class="toolbar-label" for="agentPreset">Target AI Agent</label>
+            <select id="agentPreset" class="select">
+              <option value="generic">Universal AI Coder</option>
+              <option value="antigravity">Antigravity / Cursor</option>
+              <option value="claude">Claude Code</option>
+              <option value="codex">Codex CLI</option>
+            </select>
+          </div>
+
+          <div class="toolbar-group toggle-group">
+            <label class="inline-check">
+              <input type="checkbox" id="chkIncludeImagesRef" checked />
+              <span>Reference UI options</span>
+            </label>
+            <label class="inline-check">
+              <input type="checkbox" id="chkIncludeSelfVerify" checked />
+              <span>Verification checklist</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card token-meter">
+          <div class="tm-header">
+            <div>
+              <strong>Token Efficiency Audit</strong>
+              <span class="tm-note">Estimated BPE tokens vs a naive unoptimized prompt for the same tier &amp; platforms</span>
+            </div>
+            <div class="row-gap">
+              <span id="tmActiveTokens" class="badge badge-blue">0 tokens</span>
+              <span id="tmSavedPct" class="badge badge-green">0% fewer tokens</span>
+            </div>
+          </div>
+          <div class="tm-bars">
+            <div class="tm-bar-row">
+              <span>This script</span>
+              <div class="tm-track"><div id="tmBarActive" class="tm-fill active"></div></div>
+              <span id="tmValActive" class="tm-num">0</span>
+            </div>
+            <div class="tm-bar-row">
+              <span>Naive verbose prompt</span>
+              <div class="tm-track"><div id="tmBarVerbose" class="tm-fill verbose"></div></div>
+              <span id="tmValVerbose" class="tm-num">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card script-frame">
+          <div class="script-frame-head">
+            <div class="file-tab">
+              <span class="dot-file"></span>
+              <span id="scriptFileName">PROMPT.min.md</span>
+              <span id="scriptCharCount" class="mono-muted">0 chars &middot; 0 lines</span>
+            </div>
+            <div class="row-gap">
+              <button id="btnCopyScript" class="btn btn-outline btn-sm" type="button">Copy Script</button>
+              <button id="btnDownloadScript" class="btn btn-primary btn-sm" type="button">Download .md</button>
+            </div>
+          </div>
+          <pre class="code-view"><code id="scriptOutput"></code></pre>
+        </div>
+      </div>
+
+      <!-- TAB 4: 2–4 Distinct UI Mockup Options -->
+      <div id="tab-images" class="tab-panel" role="tabpanel">
+        <div class="card images-head-card">
+          <div>
+            <h3>Distinct UI Design Options (Not Generic Templates)</h3>
+            <p class="card-sub">Choose your preferred visual option below to highlight it for your AI coder, inspect it full-size, copy the PNG, or export every selected option together inside the .zip kit.</p>
+          </div>
+          <div class="row-gap">
+            <button id="btnShufflePalette" class="btn btn-outline btn-sm" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+              <span>Remix Brand Palette</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="mockupGallery" class="mockup-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CONFIGURE & GENERATE MODAL (opens on EVERY click of Generate App Idea) -->
+  <div id="platformModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">New Blueprint Configuration</span>
+          <h2 id="modalTitle">Design your next build</h2>
+          <p class="modal-sub">Pick target platforms, build depth, category (or keep it fully autonomous), and 2–4 distinct UI mockup options.</p>
+        </div>
+        <button id="btnCloseModal" class="icon-btn" type="button" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- 1. Platforms -->
+      <section class="cfg-section">
+        <div class="cfg-head">
+          <span class="cfg-label">1. Target Platforms (select one or more)</span>
+          <button id="btnSelectAllPf" type="button" class="text-link">Select all 3</button>
+        </div>
+        <div class="platform-grid" role="group" aria-label="Target application platforms">
+          <button type="button" class="platform-card" data-platform="web" aria-pressed="false">
+            <div class="pf-top">
+              <div class="pf-icon blue">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </div>
+              <span class="pf-check" aria-hidden="true">&#10003;</span>
+            </div>
+            <strong>Web Application</strong>
+            <span>Browser, PWA, or static HTML</span>
+          </button>
+
+          <button type="button" class="platform-card" data-platform="android" aria-pressed="false">
+            <div class="pf-top">
+              <div class="pf-icon emerald">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              </div>
+              <span class="pf-check" aria-hidden="true">&#10003;</span>
+            </div>
+            <strong>Android Application</strong>
+            <span>Kotlin Compose &amp; Material 3</span>
+          </button>
+
+          <button type="button" class="platform-card" data-platform="linux" aria-pressed="false">
+            <div class="pf-top">
+              <div class="pf-icon slate">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><polyline points="6 10 9 12 6 14"/><line x1="11" y1="14" x2="15" y2="14"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </div>
+              <span class="pf-check" aria-hidden="true">&#10003;</span>
+            </div>
+            <strong>Linux Native App</strong>
+            <span>GTK4 / Libadwaita or Tauri v2</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Depth / Build Tier -->
+      <section class="cfg-section">
+        <div class="cfg-head">
+          <span class="cfg-label">2. Application Depth &amp; Complexity</span>
+          <span id="modalTimePreview" class="badge badge-amber">Est. AI Build: ~25–45 min</span>
+        </div>
+        <div class="depth-grid" id="depthGroup" role="group" aria-label="Application depth tier">
+          <button type="button" class="depth-card" data-depth="single-html">
+            <strong>Single-Page HTML</strong>
+            <span>1 self-contained .html file</span>
+            <em class="depth-time">~5–12 min</em>
+          </button>
+          <button type="button" class="depth-card" data-depth="html-css">
+            <strong>HTML + CSS Site</strong>
+            <span>Clean multi-file static web</span>
+            <em class="depth-time">~12–25 min</em>
+          </button>
+          <button type="button" class="depth-card active" data-depth="mid-range">
+            <strong>Mid-Range App</strong>
+            <span>Modular state + core features</span>
+            <em class="depth-time">~35–75 min</em>
+          </button>
+          <button type="button" class="depth-card" data-depth="industry">
+            <strong>Industry Robust</strong>
+            <span>Tests, architecture &amp; hardened</span>
+            <em class="depth-time">~2–5 hrs</em>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Main Category: Autonomous AI / Applications / Games + Subcategories -->
+      <section class="cfg-section">
+        <div class="cfg-head">
+          <span class="cfg-label">3. Category &amp; Direction</span>
+          <span class="cfg-hint">Pick Games or Applications, or keep Complete Autonomous AI</span>
+        </div>
+        <div class="segmented wide-seg" id="mainCatGroup" role="group" aria-label="Main category">
+          <button type="button" class="seg-btn active" data-maincat="autonomous">Full Autonomous AI</button>
+          <button type="button" class="seg-btn" data-maincat="applications">Applications</button>
+          <button type="button" class="seg-btn" data-maincat="games">Games</button>
+        </div>
+
+        <div id="subCatWrap" class="subcat-wrap hidden">
+          <span class="subcat-label" id="subCatHeading">Select subcategory</span>
+          <div id="subCatGrid" class="subcat-grid" role="group" aria-label="Subcategories"></div>
+        </div>
+      </section>
+
+      <!-- 4. UI Mockup Style Options (2 to 4 choices) -->
+      <section class="cfg-section">
+        <div class="cfg-head">
+          <span class="cfg-label">4. UI Mockup Options to Generate (pick 2–4 distinct looks)</span>
+          <span id="optCountHint" class="cfg-hint">4 options selected</span>
+        </div>
+        <div class="opt-style-grid" id="mockupStyleGroup" role="group" aria-label="UI mockup design options">
+          <button type="button" class="style-opt selected" data-style="editorial">
+            <span class="style-swatch sw-editorial"></span>
+            <div>
+              <strong>Editorial Light</strong>
+              <span>Clean SaaS / Notion feel</span>
+            </div>
+          </button>
+          <button type="button" class="style-opt selected" data-style="bento">
+            <span class="style-swatch sw-bento"></span>
+            <div>
+              <strong>Modern Bento Grid</strong>
+              <span>Bold color blocks &amp; tiles</span>
+            </div>
+          </button>
+          <button type="button" class="style-opt selected" data-style="swiss">
+            <span class="style-swatch sw-swiss"></span>
+            <div>
+              <strong>Swiss High-Contrast</strong>
+              <span>Sharp grid &amp; vivid accent</span>
+            </div>
+          </button>
+          <button type="button" class="style-opt selected" data-style="immersive">
+            <span class="style-swatch sw-immersive"></span>
+            <div>
+              <strong>Immersive / Game HUD</strong>
+              <span>Live canvas, arena or studio</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Optional Seed Topic -->
+      <div class="opt-row">
+        <div class="opt-block flex-1">
+          <label class="cfg-label" for="seedInput">Optional Custom Seed (leave blank for AI invention)</label>
+          <input id="seedInput" type="text" class="input full" placeholder="e.g., cozy bakery tycoon, habit tracker, invoice generator, space shooter..." maxlength="90" />
+        </div>
+      </div>
+
+      <p id="platformError" class="form-error hidden" role="alert"></p>
+
+      <div class="modal-foot">
+        <div class="est-summary">
+          <span class="cfg-hint">Estimated AI build:</span>
+          <strong id="modalFootEstimate">~35–75 min</strong>
+        </div>
+        <div class="row-gap">
+          <button id="btnCancelModal" type="button" class="btn btn-quiet">Cancel</button>
+          <button id="btnConfirmGenerate" type="button" class="btn btn-primary">
+            <span id="confirmBtnText">Generate Script &amp; 4 UI Options</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VAULT DRAWER -->
+  <aside id="vaultDrawer" class="drawer hidden" aria-label="Saved blueprints library">
+    <div class="drawer-head">
+      <div>
+        <h3>Saved Library</h3>
+        <p class="card-sub">Stored locally in your browser</p>
+      </div>
+      <button id="btnCloseVault" class="icon-btn" type="button" aria-label="Close library">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="vaultList" class="vault-list"></div>
+    <div class="drawer-foot">
+      <button id="btnClearVault" class="btn btn-quiet btn-sm" type="button">Clear All</button>
+    </div>
+  </aside>
+
+  <!-- LIVE AI SETTINGS MODAL -->
+  <div id="liveAiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="liveAiTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">Optional Integration</span>
+          <h2 id="liveAiTitle">Live AI Idea Provider</h2>
+          <p class="modal-sub">ForgeKit works 100% offline with its built-in engine. Optionally plug in your own API key (stored strictly in localStorage) to generate live LLM concepts.</p>
+        </div>
+        <button id="btnCloseLiveAi" class="icon-btn" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="stack-form">
+        <label class="inline-check">
+          <input type="checkbox" id="liveAiEnabled" />
+          <span>Use Live AI API when generating</span>
+        </label>
+        <div>
+          <label class="toolbar-label" for="liveAiProvider">Provider</label>
+          <select id="liveAiProvider" class="select full">
+            <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+            <option value="openai">OpenAI / Compatible (gpt-4o-mini)</option>
+            <option value="ollama">Local Ollama (http://localhost:11434)</option>
+          </select>
+        </div>
+        <div id="liveAiKeyWrap">
+          <label class="toolbar-label" for="liveAiKey">API Key (browser localStorage only)</label>
+          <input id="liveAiKey" type="password" class="input full" placeholder="Paste API key" autocomplete="off" />
+        </div>
+        <div>
+          <label class="toolbar-label" for="liveAiModel">Model / Endpoint</label>
+          <input id="liveAiModel" type="text" class="input full" placeholder="gemini-2.5-flash" />
+        </div>
+      </div>
+
+      <div class="modal-foot mt-4">
+        <button id="btnResetLiveAi" type="button" class="btn btn-quiet btn-sm">Use Offline Engine</button>
+        <button id="btnSaveLiveAi" type="button" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMAGE LIGHTBOX -->
+  <div id="lightbox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="UI mockup preview">
+    <div class="lightbox-inner">
+      <div class="lightbox-head">
+        <div>
+          <strong id="lbTitle">UI Option</strong>
+          <span id="lbMeta" class="mono-muted">1280×800 PNG</span>
+        </div>
+        <div class="row-gap">
+          <button id="lbCopy" class="btn btn-outline btn-sm" type="button">Copy PNG</button>
+          <button id="lbDownload" class="btn btn-primary btn-sm" type="button">Download PNG</button>
+          <button id="lbClose" class="icon-btn" type="button" aria-label="Close preview">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lbImage" src="" alt="Full-size UI mockup option" />
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
