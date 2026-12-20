@@ -564,7 +564,10 @@
       <!-- Optional Seed Topic -->
       <div class="opt-row">
         <div class="opt-block flex-1">
-          <label class="cfg-label" for="seedInput">Optional Custom Seed (leave blank for AI invention)</label>
+          <div class="cfg-head" style="margin-bottom:4px;">
+            <label class="cfg-label" for="seedInput">Optional Custom Seed (leave blank for AI invention)</label>
+            <span id="seedDetectHint" class="badge badge-blue hidden">Detected</span>
+          </div>
           <input id="seedInput" type="text" class="input full" placeholder="e.g., cozy bakery tycoon, habit tracker, invoice generator, space shooter..." maxlength="90" />
         </div>
       </div>

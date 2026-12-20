@@ -373,6 +373,10 @@ export function compileScript(idea, platforms, options = {}) {
 
   let script = '';
 
+  const seedText = (idea.seed || '').trim();
+  const seedTerse = seedText ? `USER_SEED (STRICT): Build specifically for "${seedText}". Do NOT substitute a different concept.\n` : '';
+  const seedMd = seedText ? `\n> **Mandatory Custom Seed:** Build strictly around **"${seedText}"**. Do not pivot to an unrelated concept.\n` : '';
+
   if (level === 'terse') {
     const feats = featSlice.map((f, i) => `${i + 1}.${f.title}: ${f.desc}`).join('\n');
     const rmLine = roadmap.map((p) => `${p.phase}:${p.title}(${p.estTime})`).join(' -> ');
@@ -388,7 +392,7 @@ export function compileScript(idea, platforms, options = {}) {
 
     script = `${directive}
 
-TYPE: ${isGame ? 'GAME' : 'APP'} / ${subLabel} | DEPTH: ${depthInfo.short} (${est.label} est)
+${seedTerse}TYPE: ${isGame ? 'GAME' : 'APP'} / ${subLabel} | DEPTH: ${depthInfo.short} (${est.label} est)
 NAME: ${idea.name} — ${idea.tagline}
 HOOK: ${idea.hook}
 TARGETS: ${pfStacks}
@@ -414,7 +418,7 @@ MOTION: crisp spring transitions (cubic-bezier(.22,1,.36,1)), respect prefers-re
 
     script = `# BUILD SPEC: ${idea.name}
 > ${idea.tagline}
-
+${seedMd}
 ${directive}
 
 - **Category**: ${isGame ? 'Game' : 'Application'} → ${subLabel}
@@ -457,7 +461,7 @@ ${includeSelfVerify ? `\n## Verification\n- [ ] Build/launch succeeds with zero 
 
     script = `# MASTER ENGINEERING SCRIPT — ${idea.name}
 > ${idea.tagline}
-
+${seedMd}
 ${directive}
 
 | Field | Value |

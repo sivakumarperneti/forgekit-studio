@@ -578,103 +578,535 @@ export function getSubCategoryLabel(mainCat, subCatId) {
   return list.find((s) => s.id === subCatId)?.label || 'General';
 }
 
+// === SEED INTENT CLASSIFIER (Offline AI understanding for custom seeds) ===
+const SEED_KEYWORDS = {
+  games: {
+    arcade: ['shooter', 'space', 'arcade', 'runner', 'dodge', 'platformer', 'jump', 'fighter', 'combat', 'zombie', 'laser', 'boss', 'brick', 'breakout', 'snake', 'pong', 'flappy', 'asteroid', 'bullet', 'action', 'roguelike', 'racing', 'drift', 'kart', 'car'],
+    puzzle: ['puzzle', 'match', 'tetris', 'sudoku', 'chess', 'checkers', 'crossword', 'wordle', 'maze', 'tile', 'logic', 'brain', 'riddle', 'minesweeper', 'connect', 'merge', 'hex', 'sokoban', 'block', 'cipher', 'memory', 'flip'],
+    strategy: ['strategy', 'tower defense', 'defense', 'rts', 'turn-based', 'tactical', 'kingdom', 'empire', 'colony', 'civ', 'city builder', 'deckbuilder', 'cards', 'war', 'fleet', 'territory', 'hex', 'settlement', 'commander'],
+    rpg: ['rpg', 'dungeon', 'adventure', 'story', 'quest', 'fantasy', 'dragon', 'hero', 'knight', 'wizard', 'narrative', 'visual novel', 'text adventure', 'mystery', 'detective', 'loot', 'crafting', 'survival', 'island'],
+    physics: ['physics', 'sandbox', 'marble', 'bounce', 'ragdoll', 'gravity', 'portal', 'ramp', 'catapult', 'slingshot', 'bridge', 'contraption', 'fluid', 'particle', 'golf', 'pinball', 'bowling', 'pool'],
+    multiplayer: ['multiplayer', 'party', 'coop', 'co-op', 'trivia', 'quiz game', 'versus', 'pvp', 'two player', '2 player', 'board game', 'mafia', 'drawing game', 'charades', 'bingo', 'ludo', 'tournament'],
+    idle: ['tycoon', 'idle', 'clicker', 'incremental', 'bakery', 'cafe', 'coffee shop', 'restaurant', 'farm', 'farming', 'shop', 'store', 'harbor', 'port', 'zoo', 'aquarium', 'mining', 'factory', 'manager', 'business game', 'cozy', 'sim'],
+    'audio-game': ['rhythm', 'beat', 'music game', 'tempo', 'dance', 'piano tile', 'melody', 'drum', 'dj game', 'synth game', 'guitar', 'song']
+  },
+  applications: {
+    finance: ['invoice', 'budget', 'expense', 'finance', 'money', 'tax', 'accounting', 'ledger', 'payroll', 'billing', 'receipt', 'stock', 'crypto', 'portfolio', 'savings', 'loan', 'emi', 'salary', 'bank', 'cashflow', 'currency', 'split bill'],
+    'health-focus': ['habit', 'focus', 'pomodoro', 'meditation', 'breath', 'workout', 'gym', 'fitness', 'yoga', 'water', 'sleep', 'calorie', 'meal', 'diet', 'nutrition', 'mood', 'wellness', 'stretch', 'fasting', 'journal', 'routine', 'step'],
+    productivity: ['todo', 'task', 'note', 'notes', 'calendar', 'planner', 'schedule', 'kanban', 'board', 'project', 'reminder', 'bookmark', 'reading list', 'resume', 'cv', 'email', 'meeting', 'checklist', 'goal', 'wiki', 'docs', 'crm', 'walking', 'pet', 'grocery', 'shopping', 'recipe', 'travel', 'itinerary', 'trip', 'wedding', 'event'],
+    developer: ['api', 'regex', 'json', 'yaml', 'sql', 'git', 'github', 'docker', 'kubernetes', 'linux', 'cli', 'terminal', 'shell', 'code', 'diff', 'log', 'debug', 'webhook', 'cron', 'markdown', 'color picker', 'css', 'svg', 'http', 'jwt', 'base64', 'hash', 'devops', 'deploy'],
+    'ai-automation': ['ai', 'agent', 'prompt', 'llm', 'chatbot', 'summarize', 'summarizer', 'translator', 'translate', 'ocr', 'voice', 'transcribe', 'transcript', 'pdf', 'extract', 'classifier', 'automation', 'workflow', 'scraper', 'assistant', 'copilot', 'bot', 'script'],
+    'media-creative': ['photo', 'image', 'video', 'audio', 'music', 'synth', 'podcast', 'draw', 'paint', 'sketch', 'whiteboard', 'design', 'palette', 'font', 'meme', 'collage', 'gif', 'thumbnail', 'poster', 'animation', 'pixel art', 'sprite', 'camera', 'recorder', 'editor', 'mixer'],
+    education: ['study', 'flashcard', 'quiz', 'learn', 'language', 'math', 'physics tutor', 'exam', 'course', 'vocab', 'vocabulary', 'typing', 'spelling', 'geography', 'history', 'science', 'cheat sheet', 'grade', 'gpa', 'school', 'homework', 'kid', 'kids'],
+    utilities: ['calculator', 'converter', 'unit', 'timer', 'stopwatch', 'alarm', 'clock', 'world clock', 'weather', 'password', 'qr', 'barcode', 'clipboard', 'compressor', 'zip', 'file', 'renamer', 'monitor', 'battery', 'network', 'speed test', 'calculator', 'random', 'dice']
+  }
+};
+
+const STOP_WORDS = new Set(['a', 'an', 'the', 'for', 'with', 'and', 'or', 'to', 'of', 'in', 'on', 'by', 'my', 'new', 'build', 'make', 'create', 'app', 'application', 'web', 'android', 'linux', 'simple', 'cool', 'cozy', 'modern', 'smart', 'mini', 'little', 'super', 'ultra', 'best', 'good', 'free', 'custom', 'that', 'this', 'using', 'based']);
+
+function scoreSeedKeywords(text, keywords) {
+  let score = 0;
+  for (const kw of keywords) {
+    if (kw.includes(' ')) {
+      if (text.includes(kw)) score += 3.2;
+    } else {
+      const re = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|es|ing|er)?\\b`, 'i');
+      if (re.test(text)) score += 2;
+      else if (text.includes(kw) && kw.length >= 4) score += 0.9;
+    }
+  }
+  return score;
+}
+
+export function analyzeSeed(seed, forcedMain = 'autonomous', forcedSub = '') {
+  const clean = (seed || '').trim();
+  if (!clean) return null;
+  const lower = clean.toLowerCase();
+
+  const gameWordBias = /\b(game|play|playable|arcade|tycoon|shooter|rpg|puzzle|platformer|simulator|sim|multiplayer|boss|level|score|highscore|co-op|sandbox|roguelike|clicker|idle|racing|chess|sudoku|trivia|dungeon|zombie|space)\b/i.test(lower) ? 2.5 : 0;
+  const appWordBias = /\b(tracker|generator|manager|planner|dashboard|editor|builder|converter|calculator|organizer|scheduler|invoice|budget|habit|note|notes|timer|reader|analyzer|monitor|tool|utility|viewer|recorder|board|crm|wallet|scanner)\b/i.test(lower) ? 2.5 : 0;
+
+  let bestGameSub = 'arcade', bestGameScore = 0;
+  for (const [sub, kws] of Object.entries(SEED_KEYWORDS.games)) {
+    const sc = scoreSeedKeywords(lower, kws);
+    if (sc > bestGameScore) { bestGameScore = sc; bestGameSub = sub; }
+  }
+
+  let bestAppSub = 'productivity', bestAppScore = 0;
+  for (const [sub, kws] of Object.entries(SEED_KEYWORDS.applications)) {
+    const sc = scoreSeedKeywords(lower, kws);
+    if (sc > bestAppScore) { bestAppScore = sc; bestAppSub = sub; }
+  }
+
+  let mainCategory = forcedMain;
+  if (mainCategory === 'autonomous') {
+    const totalGame = bestGameScore + gameWordBias;
+    const totalApp = bestAppScore + appWordBias;
+    mainCategory = totalGame > totalApp ? 'games' : 'applications';
+  }
+
+  const subCategory = forcedSub
+    ? forcedSub
+    : mainCategory === 'games'
+      ? bestGameSub
+      : bestAppSub;
+
+  const isGame = mainCategory === 'games';
+  const confidence = (isGame ? bestGameScore + gameWordBias : bestAppScore + appWordBias) > 0 ? 'high' : 'custom';
+
+  return {
+    seed: clean,
+    mainCategory,
+    subCategory,
+    subLabel: getSubCategoryLabel(mainCategory, subCategory),
+    confidence
+  };
+}
+
+function buildBrandNameFromSeed(cleanSeed, isGame) {
+  const words = cleanSeed
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  const meaningful = words.filter((w) => !STOP_WORDS.has(w.toLowerCase()));
+  const chosen = (meaningful.length >= 2 ? meaningful : words).slice(0, 2);
+  if (chosen.length >= 2) {
+    return chosen.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('');
+  }
+  const single = chosen[0] ? chosen[0].charAt(0).toUpperCase() + chosen[0].slice(1).toLowerCase() : (isGame ? 'Spark' : 'Clear');
+  return `${single}${pick(isGame ? GAME_SUFFIXES : APP_SUFFIXES)}`;
+}
+
+function getSubcatBlueprint(mainCategory, subCategory, topic) {
+  const cap = titleCase(topic);
+  const table = {
+    games: {
+      arcade: {
+        hook: `Reflex Combo Loop: tight controls and escalating waves tailored to ${topic} reward daring chains and near-misses.`,
+        interaction: 'Move/Aim (WASD/Arrows or Touch) + Action/Fire (Space/Tap) + Dash',
+        modules: ['Game Loop', 'Player Controller', 'Wave Spawner', 'Collision & HitFX', 'Audio Synth', 'Score Vault'],
+        screens: ['Title Screen', 'Live Arena', 'Pause', 'Game Over', 'High Scores'],
+        features: [
+          { title: `${cap} Core Loop`, desc: `Immediate, high-responsiveness gameplay built directly around ${topic}.` },
+          { title: 'Escalating Waves & Hazards', desc: `Progressive enemy/obstacle patterns that ramp challenge smoothly for ${topic}.` },
+          { title: 'Power-Ups & Combo Multipliers', desc: 'Collectible boosts, rapid chains, and hitstop feedback on big moments.' },
+          { title: 'Procedural SFX & Particles', desc: 'Crisp Web Audio chimes/impacts (with mute toggle) and burst particles.' },
+          { title: 'Instant Retry & Best Score', desc: 'Zero-latency restart (R) plus localStorage leaderboard tracking.' },
+          { title: 'Touch + Keyboard Controls', desc: 'Playable effortlessly across desktop keys and mobile touch controls.' }
+        ],
+        metrics: [
+          { label: 'Target FPS', value: '60 FPS', delta: 'Fixed step' },
+          { label: 'High Score', value: '24,800', delta: 'Saved local' },
+          { label: 'Wave Peak', value: 'Wave 12', delta: 'Escalating' },
+          { label: 'Retry Time', value: '0.1s', delta: 'Instant' }
+        ]
+      },
+      idle: {
+        hook: `Living Progress Loop: every upgrade in ${topic} visibly expands the world, income rate, and automated workers.`,
+        interaction: 'Tap/Click Produce + Upgrade Shop + Milestone Prestige',
+        modules: ['Economy Engine', 'Upgrade Tree', 'Automation Loop', 'Offline Calculator', 'Event Spawner', 'Save Store'],
+        screens: ['Live Shop / World', 'Upgrades', 'Staff / Auto', 'Achievements', 'Stats'],
+        features: [
+          { title: `${cap} Production Loop`, desc: `Satisfying tactile tapping/serving loop themed tightly to ${topic}.` },
+          { title: 'Tiered Upgrade Shop', desc: 'Unlock stations, recipes, multipliers, and automation helpers with clear ROI.' },
+          { title: 'Customer / Order Rush Events', desc: 'Bonus timed rushes and VIP requests spark exciting active play spikes.' },
+          { title: 'Offline Progress Catch-Up', desc: 'Calculates capped idle earnings accurately whenever the player returns.' },
+          { title: 'Prestige / Expansion Reset', desc: 'Restart at higher multiplier tier with permanent unlocks and visual upgrades.' },
+          { title: 'Auto-Save & Stats Ledger', desc: 'Persists balance, unlocks, and lifetime earnings cleanly in local storage.' }
+        ],
+        metrics: [
+          { label: 'Earnings/sec', value: '420/s', delta: 'Auto active' },
+          { label: 'Upgrades', value: '12/24', delta: 'Next ready' },
+          { label: 'Offline Cap', value: '8 hrs', delta: 'Auto-saved' },
+          { label: 'Multiplier', value: 'x2.4', delta: 'Expansion' }
+        ]
+      },
+      puzzle: {
+        hook: `Aha-Moment Mechanics: handcrafted and seeded puzzles for ${topic} with zero-penalty undo and par-move stars.`,
+        interaction: 'Click/Tap Tile Action + Undo + Hint Highlight',
+        modules: ['Puzzle Grid', 'Move Validator', 'Level Generator', 'Undo Stack', 'Star Scorer', 'Progress Store'],
+        screens: ['Level Select', 'Puzzle Board', 'Daily Seed', 'Solved Card', 'Settings'],
+        features: [
+          { title: `${cap} Core Puzzle Rule`, desc: `Clear, learn-by-playing board logic centered directly on ${topic}.` },
+          { title: 'Curated + Daily Puzzles', desc: 'Progressive starter stages plus deterministic seeded daily challenges.' },
+          { title: 'Instant Undo & Reset', desc: 'Relaxed zero-frustration iteration with par-move star ratings.' },
+          { title: 'Smart Hint Pulse', desc: 'Highlights one valid next step gently without spoiling the whole solution.' },
+          { title: 'Crisp Move Animations', desc: 'Smooth spring snaps, match bursts, and optional subtle chime SFX.' },
+          { title: 'Progress & Streak Save', desc: 'Saves solved stars, best move counts, and daily streak locally.' }
+        ],
+        metrics: [
+          { label: 'Levels', value: '20+', delta: 'Plus daily' },
+          { label: 'Par Moves', value: '6', delta: 'Star rating' },
+          { label: 'Daily Streak', value: '5 days', delta: 'Local save' },
+          { label: 'Input Feel', value: '<4ms', delta: 'Snappy' }
+        ]
+      },
+      strategy: {
+        hook: `Smart Tradeoffs: every placement or turn choice in ${topic} creates visible synergy bonuses or defense risks.`,
+        interaction: 'Grid Select/Place + Synergy Preview + Turn/Wave Trigger',
+        modules: ['Map / Grid Sim', 'Resource Economy', 'AI / Wave Director', 'Synergy Rules', 'Perk Cards', 'Save Slots'],
+        screens: ['World Map', 'Build / Action Bar', 'Wave Preview', 'Perks', 'Summary'],
+        features: [
+          { title: `${cap} Tactical Board`, desc: `Readable grid/map layout and unit/building placement built around ${topic}.` },
+          { title: 'Synergy & Adjacency Preview', desc: 'Shows yield or defense bonuses clearly before committing a move.' },
+          { title: 'Escalating Waves / AI Turns', desc: 'Telegraphed enemy paths or rival moves reward smart planning.' },
+          { title: 'Upgrade / Perk Selection', desc: 'Pick 1 of 3 tactical boosts between rounds for strong replay value.' },
+          { title: 'Seeded Replay Maps', desc: 'Generate fresh balanced layouts from shareable seed codes.' },
+          { title: 'Turn Auto-Save', desc: 'Pick up mid-campaign cleanly after reload.' }
+        ],
+        metrics: [
+          { label: 'Round / Wave', value: 'Turn 6', delta: 'Escalating' },
+          { label: 'Resources', value: '3 types', delta: 'Balanced' },
+          { label: 'Synergy', value: 'x1.5', delta: 'Active bonus' },
+          { label: 'Map Seeds', value: 'Endless', delta: 'Replayable' }
+        ]
+      },
+      rpg: {
+        hook: `Choice-Driven Progression: explore, gear up, and shape outcomes inside a bite-sized ${topic} world.`,
+        interaction: 'Explore/Choice Cards + Inventory + Turn/Action Combat',
+        modules: ['Scene Engine', 'Character Stats', 'Inventory & Loot', 'Quest Tracker', 'Dialogue / Events', 'Save Slots'],
+        screens: ['Camp / Hub', 'World / Quests', 'Character', 'Inventory', 'Journal'],
+        features: [
+          { title: `${cap} World & Quests`, desc: `Compact, richly themed quest chain and locations crafted for ${topic}.` },
+          { title: 'Level-Up & Gear System', desc: 'XP, stat choices, loot drops, and meaningful equipment swaps.' },
+          { title: 'Tactical Encounters', desc: 'Snappy turn-based or active skirmishes with clear risk-reward skills.' },
+          { title: 'Branching Decisions', desc: 'Meaningful choices alter rewards, allies, or story endings.' },
+          { title: 'Quest Log & Mini-Map', desc: 'Always know the next objective with zero aimless wandering.' },
+          { title: 'Multiple Local Saves', desc: 'Auto-save checkpoints plus manual slot export/import.' }
+        ],
+        metrics: [
+          { label: 'Hero Level', value: 'Lv. 5', delta: '+2 skill pts' },
+          { label: 'Quests', value: '8 main', delta: 'Branching' },
+          { label: 'Gear Slots', value: '4 slots', delta: 'Loot drops' },
+          { label: 'Saves', value: 'Local', delta: 'Auto-checkpt' }
+        ]
+      },
+      physics: {
+        hook: `Playful Chain Reactions: tweak props live in ${topic} and watch deterministic physics react in real time.`,
+        interaction: 'Draw / Place Gadgets + Play/Pause Sim + Gravity Dial',
+        modules: ['Physics Solver', 'Collider Tools', 'Object Palette', 'Goal Evaluator', 'Audio Chimes', 'Blueprint IO'],
+        screens: ['Sandbox Canvas', 'Gadget Dock', 'Challenges', 'Controls', 'Share'],
+        features: [
+          { title: `${cap} Physics Engine`, desc: `Smooth 2D rigid-body/circle simulation tailored to ${topic}.` },
+          { title: 'Interactive Build Tools', desc: 'Drop, rotate, or sketch ramps, springs, bumpers, and forces.' },
+          { title: 'Instant Play / Edit Toggle', desc: 'Switch seamlessly between designing and running simulations.' },
+          { title: 'Challenges + Freeplay', desc: 'Goal-based puzzles alongside an unlimited experimental sandbox.' },
+          { title: 'Time-Scale & Gravity Controls', desc: 'Slow-mo inspection (0.25×) and live physics parameter sliders.' },
+          { title: 'Shareable Scene JSON', desc: 'Save and reload favorite contraptions cleanly.' }
+        ],
+        metrics: [
+          { label: 'Sim Rate', value: '60 Hz', delta: 'Stable step' },
+          { label: 'Objects', value: '40+', delta: 'Smooth' },
+          { label: 'Modes', value: '2 modes', delta: 'Goal+Free' },
+          { label: 'Saves', value: 'JSON', delta: 'Portable' }
+        ]
+      },
+      multiplayer: {
+        hook: `Instant Couch/Room Fun: zero-signup ${topic} rounds designed for fast laughs and rematch loops.`,
+        interaction: 'Turn Pass / Quick Buzz + Live Scoreboard + Round Timer',
+        modules: ['Room / Turn State', 'Prompt / Rule Deck', 'Round Timer', 'Scoreboard', 'Sound Cues', 'History Log'],
+        screens: ['Lobby / Setup', 'Active Round', 'Reveal', 'Leaderboard', 'Rules'],
+        features: [
+          { title: `${cap} Round Flow`, desc: `Fast 60–90 second party rounds built specifically for ${topic}.` },
+          { title: 'Pass-and-Play / Bot Support', desc: 'Play locally with friends or against smart AI opponents immediately.' },
+          { title: 'Live Scoreboard & Streaks', desc: 'Clear animated rankings, tie-breakers, and celebratory round recaps.' },
+          { title: 'Custom Player Roster', desc: 'Add player names, avatars/colors, and difficulty presets fast.' },
+          { title: 'Round Timer & Buzz SFX', desc: 'Crisp countdown cues heighten tension without clutter.' },
+          { title: 'Instant Rematch Mode', desc: 'One button kicks off fresh questions/boards with kept players.' }
+        ],
+        metrics: [
+          { label: 'Players', value: '1–8', delta: 'Pass & bots' },
+          { label: 'Round Time', value: '60s', delta: 'Fast paced' },
+          { label: 'Deck Size', value: '50+', delta: 'Replayable' },
+          { label: 'Setup', value: '5 sec', delta: 'No login' }
+        ]
+      },
+      'audio-game': {
+        hook: `Synced Audio-Visual Flow: hitting notes in ${topic} dynamically builds up the live musical track.`,
+        interaction: 'Lane Tap / Keys (D F J K) + Beat Timing Ring',
+        modules: ['Audio Clock', 'Synth Tracks', 'Note Chart', 'Timing Judge', 'Visual Pulse', 'Records Store'],
+        screens: ['Track Select', 'Play Stage', 'Calibration', 'Results', 'Records'],
+        features: [
+          { title: `${cap} Beat Sync Engine`, desc: `Sample-accurate Web Audio timing loop themed to ${topic}.` },
+          { title: 'Layered Dynamic Music', desc: 'Combos activate extra synth/percussion layers live.' },
+          { title: 'Hit Accuracy Grading', desc: 'Perfect / Great / Good / Miss popups with early/late feedback.' },
+          { title: 'Multiple Tempo Presets', desc: 'Chill, Standard, and Turbo speed charts right out of the box.' },
+          { title: 'Audio Offset Calibration', desc: 'Quick slider ensures tight sync across speakers and headphones.' },
+          { title: 'Local Best Ranks', desc: 'Saves S/A/B grades, accuracy %, and max streaks.' }
+        ],
+        metrics: [
+          { label: 'BPM Range', value: '96–145', delta: '3 charts' },
+          { label: 'Latency', value: 'Calibrated', delta: 'Lookahead' },
+          { label: 'Audio Size', value: '0 KB', delta: 'Procedural' },
+          { label: 'Grades', value: 'S / A / B', delta: 'Saved local' }
+        ]
+      }
+    },
+    applications: {
+      finance: {
+        hook: `Instant Number Clarity: see exact totals, reserves, and trends for ${topic} in one glance.`,
+        interaction: 'Fast Entry Form + Live Calculation Table + Export PDF/CSV',
+        modules: ['Entry Store', 'Calc Engine', 'Filter & Search', 'Chart Summary', 'Export Service', 'Backup Vault'],
+        screens: ['Summary', 'Entries', 'Reports', 'Templates', 'Settings'],
+        features: [
+          { title: `${cap} Entry & Line Items`, desc: `Fast structured creation, editing, and automatic totals tailored to ${topic}.` },
+          { title: 'Live Totals & Breakdown', desc: 'Real-time subtotals, taxes/categories, balances, and trend charts.' },
+          { title: 'Search, Filter & Status Tags', desc: 'Filter by date, status (paid/pending/draft), or category instantly.' },
+          { title: 'CSV / Printable Export', desc: 'Generate clean client-ready printable view (PDF via print) or CSV download.' },
+          { title: 'Recurring / Template Presets', desc: 'Save reusable templates to create repeat items in one click.' },
+          { title: 'Private Local Persistence', desc: 'Saves everything locally with JSON backup/restore.' }
+        ],
+        metrics: [
+          { label: 'Calculation', value: 'Real-time', delta: 'Zero errors' },
+          { label: 'Privacy', value: '100% Local', delta: 'No cloud req' },
+          { label: 'Exports', value: 'PDF / CSV', delta: 'Print-ready' },
+          { label: 'Templates', value: 'Saved', delta: '1-click reuse' }
+        ]
+      },
+      'health-focus': {
+        hook: `Zero-Guilt Consistency: gentle pacing and visual momentum rings designed for ${topic}.`,
+        interaction: '1-Tap Check-In + Timer/Goal Ring + Weekly Trend View',
+        modules: ['Tracker Store', 'Streak Engine', 'Timer Controller', 'Trend Charts', 'Reminders UI', 'Export Vault'],
+        screens: ['Today', 'Progress', 'Timer', 'History', 'Settings'],
+        features: [
+          { title: `${cap} Daily Check-In`, desc: `Effortless one-tap logging and goal tracking crafted for ${topic}.` },
+          { title: 'Visual Streak & Grace Days', desc: 'Tracks momentum clearly with optional rest/pause days so streaks feel humane.' },
+          { title: 'Focus / Session Timer', desc: 'Built-in countdown ring with gentle chime and session logging.' },
+          { title: 'Weekly & Monthly Insights', desc: 'Clean charts reveal best days, averages, and consistency trends.' },
+          { title: 'Custom Goals & Targets', desc: 'Adjust daily targets, units, and quick presets anytime.' },
+          { title: 'Offline History & CSV Export', desc: 'Full local ownership of logs with portable CSV/JSON export.' }
+        ],
+        metrics: [
+          { label: 'Daily Goal', value: 'Visual Ring', delta: '1-tap log' },
+          { label: 'Consistency', value: '30d Trend', delta: 'Humane streaks' },
+          { label: 'Check-In', value: '<2 sec', delta: 'Frictionless' },
+          { label: 'Storage', value: 'Local DB', delta: 'Private' }
+        ]
+      },
+      productivity: {
+        hook: `One-Screen Flow: capture, prioritize, and complete ${topic} work without cluttered menus.`,
+        interaction: 'Quick-Add Bar + Status Board/List + Cmd+K Search',
+        modules: ['Item Store', 'Filter Engine', 'Layout Views', 'Quick Capture', 'Search Index', 'Exporter'],
+        screens: ['Today / Active', 'All Items', 'Board / Plan', 'Archive', 'Settings'],
+        features: [
+          { title: `${cap} Quick Capture`, desc: `Frictionless keyboard-first add/edit flow tailored directly to ${topic}.` },
+          { title: 'Flexible Status & Priority Views', desc: 'Switch smoothly between focused list view and visual status columns.' },
+          { title: 'Smart Filters & Live Search', desc: 'Filter by tag, due date, or priority in milliseconds.' },
+          { title: 'Templates & Quick Actions', desc: 'Duplicate common checklists/records and bulk-complete items.' },
+          { title: 'Instant Local Persistence', desc: 'Changes auto-save offline immediately with undo toast support.' },
+          { title: 'Clean Export / Print Brief', desc: 'Download structured JSON, Markdown, or printable HTML view.' }
+        ],
+        metrics: [
+          { label: 'Capture', value: '<2 sec', delta: 'Keyboard UX' },
+          { label: 'Search', value: 'Instant', delta: 'Client-side' },
+          { label: 'Sync Mode', value: 'Local-first', delta: 'Backup ready' },
+          { label: 'Exports', value: 'MD / JSON', delta: 'Portable' }
+        ]
+      },
+      developer: {
+        hook: `Zero-Guesswork Output: paste raw input for ${topic} and inspect validated, copy-ready output live.`,
+        interaction: 'Split Input/Output Pane + Live Validation + 1-Click Copy',
+        modules: ['Parser / Core', 'Validator', 'Formatter', 'Preset Store', 'Diff / Preview', 'History Log'],
+        screens: ['Workbench', 'Presets', 'History', 'Docs / Cheat', 'Settings'],
+        features: [
+          { title: `${cap} Live Processor`, desc: `Deterministic, real-time transform/inspection engine built for ${topic}.` },
+          { title: 'Clear Error & Edge Highlighting', desc: 'Pinpoints exact line/token issues with plain-English fixes.' },
+          { title: 'Side-by-Side Diff & Preview', desc: 'Compare input vs transformed output with crisp monospace formatting.' },
+          { title: 'Saved Snippets & Presets', desc: 'Keep favorite configs, test payloads, and quick templates locally.' },
+          { title: 'Keyboard-Driven Copy/Export', desc: 'One-click copy raw output, minified output, or snippet file.' },
+          { title: '100% Client-Side Privacy', desc: 'Never uploads sensitive code, keys, or logs to remote servers.' }
+        ],
+        metrics: [
+          { label: 'Latency', value: '<10ms', delta: 'In-browser' },
+          { label: 'Security', value: 'Zero Upload', delta: 'Offline safe' },
+          { label: 'Presets', value: 'Local Vault', delta: 'Reusable' },
+          { label: 'Output', value: '1-Click Copy', delta: 'Validated' }
+        ]
+      },
+      'ai-automation': {
+        hook: `Token-Lean Pipeline: compress, structure, and automate ${topic} locally before calling any LLM.`,
+        interaction: 'Input Drop/Paste + Step Pipeline + Structured Output Card',
+        modules: ['Input Cleaner', 'Rule / AI Engine', 'Prompt Templates', 'Token Meter', 'Output Editor', 'History Vault'],
+        screens: ['Studio', 'Workflows', 'Compare', 'History', 'API Settings'],
+        features: [
+          { title: `${cap} Smart Pipeline`, desc: `Clean multi-step flow turning raw input into structured ${topic} results.` },
+          { title: 'Offline Fallback + BYO API', desc: 'Works deterministically offline with optional Gemini/OpenAI/Ollama hook.' },
+          { title: 'Live Token Usage Meter', desc: 'Shows estimated input/output tokens so runs stay inexpensive.' },
+          { title: 'Editable Output Templates', desc: 'Switch between concise bullets, JSON schema, table, or Markdown brief.' },
+          { title: 'Before / After Comparison', desc: 'Verify accuracy side-by-side before copying or exporting.' },
+          { title: 'Saved Runs & Export', desc: 'Browse past results locally and export clean Markdown/JSON.' }
+        ],
+        metrics: [
+          { label: 'Token Cost', value: 'Minimized', delta: 'Pre-pruned' },
+          { label: 'Mode', value: 'Offline+BYO', delta: 'Flexible' },
+          { label: 'Outputs', value: 'Structured', delta: 'Copy-ready' },
+          { label: 'History', value: 'Local Vault', delta: 'Private' }
+        ]
+      },
+      'media-creative': {
+        hook: `Real-Time Creative Canvas: tweak parameters for ${topic} and watch instant live preview & export.`,
+        interaction: 'Interactive Canvas + Control Inspector + Export Button',
+        modules: ['Canvas / Audio Core', 'Tool Controls', 'Preset Engine', 'Undo/Redo Stack', 'Renderer', 'Export Pipeline'],
+        screens: ['Create Canvas', 'Controls', 'Presets', 'Gallery', 'Export'],
+        features: [
+          { title: `${cap} Live Studio`, desc: `Immediate interactive canvas/editor purpose-built for ${topic}.` },
+          { title: 'Rich Tweakable Controls', desc: 'Sliders, color swatches, brushes/presets with real-time feedback.' },
+          { title: 'Undo / Redo & Snapshots', desc: 'Experiment freely with multi-step history and variation saving.' },
+          { title: 'Curated Starter Presets', desc: 'Kickstart quality results in one click and remix from there.' },
+          { title: 'Crisp High-Res Export', desc: 'Download finished PNG/SVG/WAV/JSON straight from the browser.' },
+          { title: 'Mobile + Desktop Ergonomics', desc: 'Responsive touch controls and handy keyboard shortcuts.' }
+        ],
+        metrics: [
+          { label: 'Preview', value: '60 FPS', delta: 'Live canvas' },
+          { label: 'Undo Steps', value: '50+', delta: 'Non-destructive' },
+          { label: 'Export', value: 'High-DPI', delta: '1-click save' },
+          { label: 'Presets', value: 'Included', delta: 'Remixable' }
+        ]
+      },
+      education: {
+        hook: `Active Recall Loop: turn ${topic} concepts into bite-sized interactive practice with mastery heatmaps.`,
+        interaction: 'Interactive Card/Question + Hint/Explain + Mastery Tracker',
+        modules: ['Lesson / Deck Store', 'Scheduler / Quiz', 'Progress Scorer', 'Topic Map', 'Import Parser', 'Stats Log'],
+        screens: ['Topics', 'Practice', 'Quiz Mode', 'Mastery', 'Create/Import'],
+        features: [
+          { title: `${cap} Practice Engine`, desc: `Interactive drills, flashcards, or guided exercises for ${topic}.` },
+          { title: 'Adaptive Review Scheduling', desc: 'Prioritizes weaker items automatically so learning sticks faster.' },
+          { title: 'Instant Feedback & Hints', desc: 'Clear step-by-step explanations on every correct or missed attempt.' },
+          { title: 'Custom Content Creator', desc: 'Add new cards/problems quickly or bulk-paste structured notes.' },
+          { title: 'Mastery Heatmap & Streak', desc: 'Shows strong vs shaky topics at a glance with daily goals.' },
+          { title: 'Offline Progress Persistence', desc: 'Study anywhere and export/backup decks as JSON.' }
+        ],
+        metrics: [
+          { label: 'Session', value: '5–10 min', delta: 'Bite-sized' },
+          { label: 'Mastery', value: 'Visual Map', delta: 'Tracks gaps' },
+          { label: 'Feedback', value: 'Instant', delta: 'With hints' },
+          { label: 'Decks', value: 'Local JSON', delta: 'Importable' }
+        ]
+      },
+      utilities: {
+        hook: `Open-and-Done Speed: accomplish ${topic} in under 3 seconds with zero ads, popups, or clutter.`,
+        interaction: 'Instant Input + Auto-Compute + 1-Click Copy/Save',
+        modules: ['Core Utility', 'Input Validator', 'Preset Rules', 'History Ring', 'Share/Copy Helper', 'Settings'],
+        screens: ['Main Tool', 'Presets', 'History', 'Options', 'Help'],
+        features: [
+          { title: `${cap} Instant Action`, desc: `Zero-friction core workflow delivering accurate ${topic} results immediately.` },
+          { title: 'Smart Presets & Favorites', desc: 'Pin frequent conversions, templates, or configurations to the top.' },
+          { title: 'Recent History Log', desc: 'Revisit, duplicate, or compare recent calculations/runs effortlessly.' },
+          { title: 'Input Validation & Clear UX', desc: 'Prevents typos gracefully with helpful inline hints and reset button.' },
+          { title: 'One-Click Copy & Export', desc: 'Instant clipboard copy with visual toast confirmation.' },
+          { title: 'Fast Offline PWA Feel', desc: 'Tiny footprint, instant startup, works with zero internet.' }
+        ],
+        metrics: [
+          { label: 'Start Time', value: '<50ms', delta: 'Zero bloat' },
+          { label: 'Task Time', value: '<3 sec', delta: 'Instant' },
+          { label: 'Offline', value: '100%', delta: 'No ads' },
+          { label: 'Output', value: 'Copy/Save', delta: '1-click' }
+        ]
+      }
+    }
+  };
+  return table[mainCategory]?.[subCategory] || table.applications.productivity;
+}
+
+function findBestCuratedMatch(seed, forcedMain, forcedSub) {
+  const lower = seed.toLowerCase();
+  let best = null;
+  let bestScore = 0;
+  for (const item of CURATED_LIBRARY) {
+    if (forcedMain !== 'autonomous' && item.mainCategory !== forcedMain) continue;
+    if (forcedSub && item.subCategory !== forcedSub) continue;
+    const blob = `${item.name} ${item.subCategory} ${item.tagline} ${item.features.map((f) => f.title).join(' ')}`.toLowerCase();
+    const tokens = lower.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+    if (tokens.length === 0) continue;
+    let hits = 0;
+    for (const t of tokens) {
+      if (blob.includes(t)) hits++;
+    }
+    const ratio = hits / tokens.length;
+    if (hits >= 2 && ratio >= 0.7 && hits > bestScore) {
+      bestScore = hits;
+      best = item;
+    }
+  }
+  return best;
+}
+
 function synthesizeConcept({ mainCategory, subCategory, depth, seed }) {
-  const resolvedMain = mainCategory === 'autonomous'
-    ? (Math.random() < 0.42 ? 'games' : 'applications')
-    : mainCategory;
+  const cleanSeed = (seed || '').trim();
+  const analyzed = cleanSeed ? analyzeSeed(cleanSeed, mainCategory, subCategory) : null;
+
+  const resolvedMain = analyzed
+    ? analyzed.mainCategory
+    : (mainCategory === 'autonomous' ? (Math.random() < 0.42 ? 'games' : 'applications') : mainCategory);
 
   const subs = CATEGORIES[resolvedMain].subcategories;
-  const resolvedSub = subCategory || pick(subs).id;
+  const resolvedSub = analyzed
+    ? analyzed.subCategory
+    : (subCategory || pick(subs).id);
   const subLabel = getSubCategoryLabel(resolvedMain, resolvedSub);
 
   const isGame = resolvedMain === 'games';
   const palPool = isGame ? BRAND_PALETTES.slice(5) : BRAND_PALETTES.slice(0, 7);
   const pal = pick(palPool);
-  const cleanSeed = (seed || '').trim();
-  const seedWord = cleanSeed ? titleCase(cleanSeed.split(/\s+/)[0]).replace(/[^a-zA-Z0-9]/g, '') : '';
 
-  const name = seedWord
-    ? `${seedWord}${pick(isGame ? GAME_SUFFIXES : APP_SUFFIXES)}`
+  const name = cleanSeed
+    ? buildBrandNameFromSeed(cleanSeed, isGame)
     : `${pick(isGame ? GAME_PREFIXES : APP_PREFIXES)}${pick(isGame ? GAME_SUFFIXES : APP_SUFFIXES)}`;
 
   const topic = cleanSeed || subLabel.toLowerCase();
-
-  if (isGame) {
-    return {
-      id: `idea-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name,
-      mainCategory: 'games',
-      subCategory: resolvedSub,
-      depth,
-      tagline: `A crisp, replayable ${subLabel.toLowerCase()} game built around ${topic} with tight controls and tactile feedback.`,
-      pitch: `${name} delivers an immediately playable ${subLabel.toLowerCase()} loop where every move feels snappy and rewarding. Built with a clean fixed-timestep simulation, procedural visual/audio juice, escalating challenge curves, and instant zero-latency retries.`,
-      whyNow: `Focused bite-sized ${subLabel.toLowerCase()} games excel across web, Android, and desktop with fast loads and zero clutter.`,
-      hook: `Dynamic Risk-Reward Flow: smart timing and chains trigger visual bursts, combo multipliers, and crisp procedural sound cues.`,
-      interaction: 'Responsive Tap/Click + Keyboard Shortcuts + Instant Restart',
-      aiCore: 'Deterministic game loop + procedural wave/level generator',
-      storage: 'Local high-score table + settings persistence',
-      styleName: pal.name,
-      palette: [pal.bg, pal.surface, pal.acc1, pal.acc2, pal.ink],
-      visualKind: 'game',
-      features: [
-        { title: 'Tight Core Game Loop', desc: `Responsive controls and clear feedback tuned for ${topic}.` },
-        { title: 'Procedural Levels / Waves', desc: 'Balanced difficulty progression that stays fresh across sessions.' },
-        { title: 'Juice & Micro-FX', desc: 'Particles, subtle screen shake, hitstop, and crisp score popups.' },
-        { title: 'Web Audio / Native SFX', desc: 'Lightweight synthesized chimes with a clean one-tap mute button.' },
-        { title: 'HUD & Score Persistence', desc: 'Tracks best score, streak/combo, and instant retry summary.' },
-        { title: 'Accessible Pause & Controls', desc: 'Supports touch, mouse, and keyboard with reduced-motion toggle.' }
-      ],
-      modules: ['Game Loop', 'Entity Sim', 'Level Generator', 'HUD Overlay', 'Audio Synth', 'Score Store'],
-      screens: ['Title Screen', 'Active Play', 'Pause Menu', 'Game Over', 'Records'],
-      metrics: [
-        { label: 'Target FPS', value: '60 FPS', delta: 'Fixed step' },
-        { label: 'Best Score', value: '12,450', delta: 'Local rank' },
-        { label: 'Session Loop', value: '60–120s', delta: 'Replayable' },
-        { label: 'Audio', value: 'Procedural', delta: '0 KB assets' }
-      ],
-      generatedAt: new Date().toISOString()
-    };
-  }
+  const bp = getSubcatBlueprint(resolvedMain, resolvedSub, topic);
 
   return {
     id: `idea-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name,
-    mainCategory: 'applications',
+    mainCategory: resolvedMain,
     subCategory: resolvedSub,
     depth,
-    tagline: `A clean, focused ${subLabel.toLowerCase()} tool for ${topic} built for speed, clarity, and minimal token cost.`,
-    pitch: `${name} streamlines ${topic} into a crisp, zero-clutter workflow. Instead of bloated menus, it puts your primary action, live status summary, and export tools right on one cohesive workspace backed by instant local persistence.`,
-    whyNow: `Users strongly prefer fast, private, well-crafted ${subLabel.toLowerCase()} apps over slow subscription-heavy dashboards.`,
-    hook: `One-Screen Clarity: drop or enter raw inputs and instantly see organized, actionable results with zero setup.`,
-    interaction: 'Clean Workspace + Quick Action Bar + Instant Filtering',
-    aiCore: 'Deterministic local engine + optional swappable AI adapter',
-    storage: depth === 'single-html' ? 'localStorage JSON persistence' : 'IndexedDB / local DB + JSON export',
+    seed: cleanSeed,
+    tagline: cleanSeed
+      ? `${name}: a polished ${subLabel.toLowerCase()} ${isGame ? 'game' : 'app'} built specifically for "${cleanSeed}".`
+      : `A crisp, focused ${subLabel.toLowerCase()} ${isGame ? 'game' : 'tool'} built for speed, clarity, and minimal token cost.`,
+    pitch: cleanSeed
+      ? `${name} is built strictly around your custom seed: "${cleanSeed}". Rather than a generic template, every screen, workflow, and feature centers on delivering an intuitive, cohesive ${subLabel.toLowerCase()} ${isGame ? 'experience with snappy controls, feedback, and replayability' : 'workspace with instant local persistence and zero clutter'}.`
+      : `${name} streamlines ${topic} into a crisp, zero-clutter ${isGame ? 'playable loop' : 'workspace'} with realistic feedback, clear visual hierarchy, and fast offline-first storage.`,
+    whyNow: cleanSeed
+      ? `Focused, purpose-built ${subLabel.toLowerCase()} ${isGame ? 'games' : 'apps'} for "${cleanSeed}" feel far sharper than bloated all-in-one suites.`
+      : `Users strongly prefer fast, private, well-crafted ${subLabel.toLowerCase()} experiences over slow subscription-heavy dashboards.`,
+    hook: bp.hook,
+    interaction: bp.interaction,
+    aiCore: isGame
+      ? `Deterministic ${subLabel.toLowerCase()} loop tailored to "${topic}"`
+      : `Deterministic local engine tailored to "${topic}" + optional swappable AI adapter`,
+    storage: depth === 'single-html'
+      ? 'localStorage JSON persistence'
+      : (isGame ? 'Local high-score & progress save (localStorage/Room/SQLite)' : 'IndexedDB / local DB + JSON export'),
     styleName: pal.name,
     palette: [pal.bg, pal.surface, pal.acc1, pal.acc2, pal.ink],
-    visualKind: pick(['editorial', 'finance', 'workspace']),
-    features: [
-      { title: 'Instant Capture & Input', desc: `Fast keyboard-friendly entry designed specifically for ${topic}.` },
-      { title: 'Smart Organization', desc: 'Automatic filtering, tagging, and live status summaries.' },
-      { title: 'Real-Time Analytics Strip', desc: 'Clear KPI readouts and trend visualization without clutter.' },
-      { title: 'Offline-First Persistence', desc: 'All edits save immediately in browser or local device storage.' },
-      { title: 'One-Click Export / Backup', desc: 'Export clean JSON, CSV, or printable Markdown/HTML reports.' },
-      { title: 'Accessible Responsive UX', desc: 'Crisp contrast, keyboard navigation, and empty/error states.' }
-    ],
-    modules: ['Core State', 'Input Parser', 'Summary Engine', 'View Components', 'Storage Adapter', 'Exporter'],
-    screens: ['Overview', 'Workspace', 'Analytics', 'Archive', 'Settings'],
-    metrics: [
-      { label: 'Load Time', value: '<120ms', delta: 'Offline ready' },
-      { label: 'Data Mode', value: 'Local-first', delta: 'Private' },
-      { label: 'Actions', value: '1-click', delta: 'Zero bloat' },
-      { label: 'Export', value: 'JSON/MD', delta: 'Portable' }
-    ],
+    visualKind: isGame ? 'game' : (resolvedSub === 'finance' || resolvedSub === 'education' ? 'finance' : resolvedSub === 'developer' || resolvedSub === 'ai-automation' ? 'workspace' : 'editorial'),
+    features: bp.features,
+    modules: bp.modules,
+    screens: bp.screens,
+    metrics: bp.metrics,
     generatedAt: new Date().toISOString()
   };
 }
 
 export function pickIdea({ mainCategory = 'autonomous', subCategory = '', depth = 'mid-range', seed = '' }, recentNames = new Set()) {
-  if (seed && seed.trim()) {
-    return synthesizeConcept({ mainCategory, subCategory, depth, seed });
+  const cleanSeed = (seed || '').trim();
+  if (cleanSeed) {
+    // Only reuse a curated item if it strongly matches the user's exact seed keywords
+    const matched = findBestCuratedMatch(cleanSeed, mainCategory, subCategory);
+    if (matched) {
+      return {
+        ...JSON.parse(JSON.stringify(matched)),
+        id: `idea-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        depth,
+        seed: cleanSeed,
+        tagline: `${matched.name} (adapted for "${cleanSeed}") — ${matched.tagline}`,
+        generatedAt: new Date().toISOString()
+      };
+    }
+    return synthesizeConcept({ mainCategory, subCategory, depth, seed: cleanSeed });
   }
 
   let pool = CURATED_LIBRARY.filter((item) => {
@@ -684,7 +1116,7 @@ export function pickIdea({ mainCategory = 'autonomous', subCategory = '', depth 
   });
 
   if (pool.length === 0) {
-    return synthesizeConcept({ mainCategory, subCategory, depth, seed });
+    return synthesizeConcept({ mainCategory, subCategory, depth, seed: '' });
   }
 
   const chosen = pick(pool);
@@ -698,21 +1130,31 @@ export function pickIdea({ mainCategory = 'autonomous', subCategory = '', depth 
 }
 
 export async function generateLiveAiIdea(config, { platforms, mainCategory, subCategory, depth, seed }) {
+  const cleanSeed = (seed || '').trim();
+  const analyzed = cleanSeed ? analyzeSeed(cleanSeed, mainCategory, subCategory) : null;
+  const effectiveMain = analyzed ? analyzed.mainCategory : mainCategory;
+  const effectiveSub = analyzed ? analyzed.subCategory : (subCategory || '');
+
   const pfList = platforms.map((p) => PLATFORM_META[p].label).join(', ');
   const depthInfo = BUILD_DEPTHS[depth] || BUILD_DEPTHS['mid-range'];
-  const subLabel = subCategory ? getSubCategoryLabel(mainCategory, subCategory) : 'any';
-  const prompt = `Invent 1 original, practical, genuinely polished software ${mainCategory === 'games' ? 'GAME' : mainCategory === 'applications' ? 'APPLICATION' : 'APP OR GAME'}.
+  const subLabel = effectiveSub ? getSubCategoryLabel(effectiveMain, effectiveSub) : 'any';
+
+  const seedDirective = cleanSeed
+    ? `CRITICAL MANDATORY REQUIREMENT: The user explicitly requested this exact custom idea: "${cleanSeed}". You MUST design the ENTIRE application/game, its name, tagline, pitch, features, modules, screens, and metrics STRICTLY around "${cleanSeed}". Do NOT invent an unrelated concept!`
+    : 'Invent 1 completely original, practical, creative concept freely.';
+
+  const prompt = `${seedDirective}
+Type: ${effectiveMain === 'games' ? 'GAME' : effectiveMain === 'applications' ? 'APPLICATION' : 'APP OR GAME'}.
 Platforms: ${pfList}.
 Build depth: ${depthInfo.label} (${depthInfo.desc}).
-Category: ${mainCategory} / Subcategory: ${subLabel}.
-${seed ? `Custom seed: "${seed}".` : 'Choose freely.'}
+Category: ${effectiveMain} / Subcategory: ${subLabel}.
 Pick an industry-quality brand color palette (NO dark neon cyan/violet cliché; prefer tasteful light editorial, botanical, cobalt, amber, crimson, or warm game palettes).
 Return STRICT JSON ONLY (no markdown fences):
 {
   "name": "ShortBrandName",
-  "mainCategory": "applications|games",
-  "subCategory": "${subCategory || 'productivity'}",
-  "tagline": "One-sentence pitch",
+  "mainCategory": "${effectiveMain === 'games' ? 'games' : effectiveMain === 'applications' ? 'applications' : 'applications|games'}",
+  "subCategory": "${effectiveSub || 'productivity'}",
+  "tagline": "One-sentence pitch directly about the concept",
   "pitch": "2 crisp sentences",
   "whyNow": "1 sentence",
   "hook": "1 sentence unique hook",

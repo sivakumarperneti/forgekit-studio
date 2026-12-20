@@ -5,6 +5,7 @@ import {
   MOCKUP_STYLES,
   estimateBuildTime,
   getSubCategoryLabel,
+  analyzeSeed,
   pickIdea,
   remixPalette,
   generateLiveAiIdea
@@ -235,12 +236,25 @@ function syncModalUI() {
   const styleCount = state.selectedStyles.size;
   $('optCountHint').textContent = `${styleCount} option${styleCount === 1 ? '' : 's'} selected (2–4 recommended)`;
 
-  // Live Build Time Estimate
+  // Live Build Time Estimate (respects custom seed intent when in Full Autonomous AI mode!)
   const pfCount = Math.max(1, state.selectedPlatforms.size);
-  const estCat = state.mainCategory === 'games' ? 'games' : 'applications';
+  const typedSeed = ($('seedInput')?.value || '').trim();
+  const analyzedSeed = typedSeed ? analyzeSeed(typedSeed, state.mainCategory, state.subCategory) : null;
+  const estCat = analyzedSeed ? analyzedSeed.mainCategory : (state.mainCategory === 'games' ? 'games' : 'applications');
   const est = estimateBuildTime(state.depth, pfCount, estCat);
   $('modalTimePreview').textContent = `Est. AI Build: ${est.label}`;
   $('modalFootEstimate').textContent = est.label;
+
+  const hintEl = $('seedDetectHint');
+  if (hintEl) {
+    if (analyzedSeed) {
+      const catTag = analyzedSeed.mainCategory === 'games' ? 'Game' : 'App';
+      hintEl.textContent = `Locked to seed → ${catTag} · ${analyzedSeed.subLabel}`;
+      hintEl.classList.remove('hidden');
+    } else {
+      hintEl.classList.add('hidden');
+    }
+  }
 
   $('confirmBtnText').textContent = `Generate Script & ${styleCount} UI Option${styleCount === 1 ? '' : 's'}`;
 }
@@ -698,6 +712,7 @@ function bindEvents() {
   });
 
   $('btnConfirmGenerate').addEventListener('click', runGeneration);
+  $('seedInput').addEventListener('input', syncModalUI);
   $('seedInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runGeneration(); });
 
   // Tabs
